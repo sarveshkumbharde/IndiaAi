@@ -1,0 +1,49 @@
+services:
+  - type: web
+    name: tomato-live-indiaai-sk
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run migrate && ./node_modules/.bin/concurrently -k --success first npm:api npm:worker
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: API_HOST
+        value: "0.0.0.0"
+      - key: ENABLE_EVAL
+        value: "true"
+      - key: ENABLE_BATCH
+        value: "true"
+      - key: ENABLE_SURGE
+        value: "true"
+      - key: ENABLE_DEMO
+        value: "true"
+      - key: WORKER_CONCURRENCY
+        value: "5"
+      - key: DB_API_CONNECTIONS
+        value: "7"
+      - key: DB_WORKER_CONNECTIONS
+        value: "6"
+      - key: DB_POOL_TIMEOUT_SECONDS
+        value: "15"
+      - key: DB_TRANSACTION_WAIT_MS
+        value: "15000"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: DEMO_PASSWORD
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: FRONTEND_ORIGIN
+        sync: false

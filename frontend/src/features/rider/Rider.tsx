@@ -1,3 +1,4 @@
+import { apiBase } from "../../api/base";
 import { useEffect, useRef, useState } from "react";
 import { post } from "../../api/client";
 import { api } from "../../api/queries";
@@ -33,7 +34,7 @@ export function Rider({ refresh, active }: { refresh: () => void; active: Order[
     setStops([]);
     if (active.length < 2 || mode === "Offline") return;
     const controller = new AbortController();
-    fetch("/api/" + endpoint + "/itinerary", { headers: auth(), signal: controller.signal })
+    fetch(apiBase + endpoint + "/itinerary", { headers: auth(), signal: controller.signal })
       .then(async res => {
         if (!res.ok) return;
         const plan = await res.json();

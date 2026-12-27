@@ -1,3 +1,4 @@
+import { apiBase } from "../../api/base";
 import type { Order } from "../../types/models";
 import { auth } from "../auth/session";
 import { useState, useEffect } from "react";
@@ -9,7 +10,7 @@ export function useTracking(order: Order) {
     async function listen() {
       while (!controller.signal.aborted) {
         try {
-          const res = await fetch("/api/orders/" + order.id + "/track", {
+          const res = await fetch(apiBase + "orders/" + order.id + "/track", {
             headers: auth(),
             signal: controller.signal,
           });

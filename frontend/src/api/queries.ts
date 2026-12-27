@@ -1,3 +1,4 @@
+import { apiBase } from "./base";
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import { auth, user } from "../features/auth/session";
 import type { Order, Point } from "../types/models";
@@ -20,7 +21,7 @@ type Audit = {
 };
 type Pending = { order_id: string; offer_id: string; restaurant: string; slot: number; expires_at: string };
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: "/api/", headers: auth() }),
+  baseQuery: fetchBaseQuery({ baseUrl: apiBase, headers: auth() }),
   endpoints: (b) => ({
     accounts: b.query<{ accounts: { id: string; role: string; name: string }[] }, void>({
       query: () => "demo/accounts",

@@ -20,7 +20,18 @@ import { errors } from "./middleware/errors";
 import { limitActor } from "./middleware/rateLimit";
 export const app = express();
 app.disable("x-powered-by");
-if (process.env.FLY_APP_NAME) app.set("trust proxy", 1);
+if (process.env.FLY_APP_NAME || process.env.RENDER) app.set("trust proxy", 1);
+const dashboard = process.env.FRONTEND_ORIGIN;
+if (dashboard) app.use("/api", (req, res, next) => {
+  res.vary("Origin");
+  if (req.get("Origin") !== dashboard) return next();
+  res.set("Access-Control-Allow-Origin", dashboard);
+  if (req.method !== "OPTIONS") return next();
+  res.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.set("Access-Control-Allow-Headers", "Authorization, Content-Type, Idempotency-Key");
+  res.set("Access-Control-Max-Age", "600");
+  res.sendStatus(204);
+});
 if (process.env.WEB_DIST) app.use(express.static(process.env.WEB_DIST, { dotfiles: "deny" }));
 app.use((req, res, next) => {
   res.locals.id = randomUUID();
