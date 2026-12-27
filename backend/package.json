@@ -1,0 +1,47 @@
+{
+  "name": "@tomato/backend",
+  "private": true,
+  "scripts": {
+    "infra:up": "docker compose up -d --wait",
+    "infra:down": "docker compose down",
+    "db:verify": "node scripts/import-supabase.cjs --verify",
+    "db:import": "node scripts/import-supabase.cjs",
+    "generate": "prisma generate",
+    "migrate": "prisma migrate deploy",
+    "api": "tsx src/server.ts",
+    "worker": "tsx src/worker/index.ts",
+    "dev": "npm run generate && concurrently -k \"npm:api\" \"npm:worker\"",
+    "build": "npm run generate && tsc --noEmit",
+    "test": "npm run test:unit && tsx --test tests/integration/*.test.ts",
+    "test:saturation": "tsx scripts/saturation.ts",
+    "simulate": "tsx scripts/simulator.ts",
+    "test:unit": "tsx --test tests/unit/*.test.ts"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "bullmq": "^6.9.3",
+    "dotenv": "^16.6.1",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "ioredis": "^6.2.0",
+    "jsonwebtoken": "^9.0.3",
+    "swagger-ui-express": "^5.0.1",
+    "zod": "^4.6.6"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "deepmerge-ts": "8.0.0",
+      "effect": "3.22.6"
+    }
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^22.20.8",
+    "@types/swagger-ui-express": "^4.1.8",
+    "concurrently": "^9.2.5",
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

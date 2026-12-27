@@ -1,0 +1,116 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum Role {
+  CUSTOMER
+  RESTAURANT
+  RIDER
+  ADMIN
+}
+
+enum Status {
+  PLACED
+  ACCEPTED
+  READY
+  PICKED_UP
+  DELIVERED
+  CANCELLED
+}
+
+enum Phase {
+  PENDING
+  ASSIGNED
+  EXPIRED
+  CLOSED
+}
+
+model Actor {
+  id       String  @id @default(uuid())
+  role     Role
+  name     String
+  capacity Int     @default(1)
+  lat      Float
+  lng      Float
+  demo     Boolean @default(false)
+  offers   Offer[]
+  purchases        Order[] @relation("OrderCustomer")
+  restaurantOrders Order[] @relation("OrderRestaurant")
+  deliveries       Order[] @relation("OrderRider")
+
+  @@index([demo, role])
+}
+
+model Order {
+  id             String    @id @default(uuid())
+  customer       String
+  restaurant     String
+  rider          String?
+  customerActor   Actor  @relation("OrderCustomer", fields: [customer], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  restaurantActor Actor  @relation("OrderRestaurant", fields: [restaurant], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  riderActor      Actor? @relation("OrderRider", fields: [rider], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  key            String
+  hash           String
+  total          Int
+  items          Json
+  lat            Float
+  lng            Float
+  pickupLat      Float
+  pickupLng      Float
+  paid           Boolean   @default(false)
+  refundRequired Boolean   @default(false)
+  status         Status    @default(PLACED)
+  created        DateTime  @default(now())
+  changed        DateTime  @default(now())
+  dispatchAt     DateTime?
+  offers         Offer[]
+  events         Event[]
+  payments       Payment[]
+
+  @@unique([customer, key])
+  @@index([restaurant, created])
+  @@index([rider, status])
+  @@index([status, dispatchAt])
+}
+
+model Event {
+  id      Int      @id @default(autoincrement())
+  orderId String
+  order   Order    @relation(fields: [orderId], references: [id])
+  kind    String
+  at      DateTime @default(now())
+
+  @@index([orderId, id])
+}
+
+model Offer {
+  id      String   @id @default(uuid())
+  rider   String
+  actor   Actor    @relation(fields: [rider], references: [id])
+  orderId String
+  order   Order    @relation(fields: [orderId], references: [id])
+  slot    Int
+  phase   Phase    @default(PENDING)
+  created DateTime @default(now())
+  expires DateTime
+  acceptedAt DateTime?
+  closedAt DateTime?
+
+  @@index([created(sort: Desc)], map: "offer_activity")
+  @@index([rider, phase])
+  @@index([orderId, created])
+  @@index([phase, expires])
+}
+
+model Payment {
+  id      String   @id
+  orderId String   @unique
+  order   Order    @relation(fields: [orderId], references: [id])
+  at      DateTime @default(now())
+}

@@ -1,0 +1,49 @@
+name: verify
+on: [push, pull_request]
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      # Integration tests always use disposable CI databases.
+      DATABASE_URL: postgresql://tomato:tomato@127.0.0.1:5432/tomato
+      DIRECT_URL: postgresql://tomato:tomato@127.0.0.1:5432/tomato
+      REDIS_URL: redis://127.0.0.1:6379
+      ENABLE_EVAL: "true"
+      ENABLE_BATCH: "true"
+      ENABLE_SURGE: "true"
+      ENABLE_DEMO: "true"
+      DEMO_PASSWORD: ephemeral-demo-test-only
+      JWT_SECRET: ephemeral-integration-test-only-secret
+      WEBHOOK_SECRET: ephemeral-webhook-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - run: cp backend/.env.example backend/.env
+      - run: npm ci
+        working-directory: backend
+      - run: npm ci && npm run build && npm run test:unit
+        working-directory: frontend
+      - name: Prepare disposable PostgreSQL and Redis on the runner
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql redis-server
+          sudo systemctl start postgresql redis-server
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE tomato LOGIN PASSWORD 'tomato'"
+          sudo -u postgres createdb --owner=tomato tomato
+          redis-cli ping
+      - run: npm run build && npm run migrate
+        working-directory: backend
+      - working-directory: backend
+        run: |
+          npm run api &
+          npm run worker &
+          curl --retry 20 --retry-delay 2 --retry-all-errors -fsS localhost:4000/health
+          npm test
+          npm run test:saturation
