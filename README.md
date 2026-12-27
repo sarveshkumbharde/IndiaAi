@@ -2,6 +2,19 @@
 
 One React app, an Express API and a BullMQ worker. PostgreSQL owns order state and capacity. Redis handles proximity search, latest positions, queue transport, throttling and stream notifications.
 
+[GitHub Actions](https://github.com/sarveshkumbharde/IndiaAi/actions/workflows/ci.yml) · [API contract](#contract) · [Dispatch guarantees](#dispatch-guarantees) · [Verification](#verification)
+
+## Tested locally
+
+The evaluation simulator ran against an isolated PostgreSQL 18 and Redis 7.4 stack with both bonus flags enabled. Each run had 100 moving riders, capacity two, and a 120-second window.
+
+| Requested | Delivered | Duplicate assignments | Over capacity | Backlog | p95 READY to acceptance |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 300 | 300 | 0 | 0 | 0 | 6.867 s |
+| 200 | 200 | 0 | 0 | 0 | 3.488 s |
+
+In the 300-order run, p95 from the READY event to the first reservation was 0.924 s, measured with PostgreSQL timestamps. Acceptance time includes rider polling and HTTP calls. The separate saturation test delivered 50 orders through a single rider with two slots, recording 50 unique assignments and a peak of two reservations. Hosted timings depend on network latency and available resources.
+
 ## Repository layout
 
 The backend and frontend are independent npm projects. Each has its own package.json, lockfile, node_modules and TypeScript configuration. Frontend and backend communicate over HTTP and SSE.
@@ -74,6 +87,18 @@ On later starts use `npm run infra:up` then `npm run dev` in backend and `npm ru
 
 Build from the repository root with `docker build -t tomato-live .`. The image serves the dashboard and API on port 4000 and starts the BullMQ worker in a separate process. The container exits if either process exits. The Docker build context excludes environment files. Run migrations with the same database URLs before startup.
 
+From PowerShell, after choosing your Fly organization and reviewing its billing, create the app once and stage the required secrets from the private file. The following commands expect the project root as the starting directory and a signed-in Fly CLI. Use the app name in fly.toml or change it in both places if taken.
+
+```powershell
+node backend/scripts/fly-secrets.cjs --check
+if ($LASTEXITCODE) { throw "Check the deployment variables" }
+flyctl apps create tomato-live-sk-indiaai --org personal
+if ($LASTEXITCODE) { throw "App creation failed" }
+node backend/scripts/fly-secrets.cjs --stage
+if ($LASTEXITCODE) { throw "Secret staging failed" }
+flyctl deploy --ha=false
+```
+
 The included fly.toml configures a single always-on evaluation instance in Mumbai. Use a unique app name, set the secrets listed below via the hosting platform, then run `fly deploy --ha=false`. The release command runs migrations. The dashboard is at /, Swagger at /docs, the schema at /openapi.json and the database and worker health check at /health. Confirm the worker field is true before testing.
 
 - Provide DATABASE_URL, DIRECT_URL, REDIS_URL, JWT_SECRET, DEMO_PASSWORD and WEBHOOK_SECRET. Use the organizer's exact signing secret on the isolated evaluation instance. Set GEMINI_API_KEY for AI tool selection.
@@ -81,7 +106,7 @@ The included fly.toml configures a single always-on evaluation instance in Mumba
 
 ### Hosted deployment
 
-Use [Supabase](https://supabase.com/dashboard) and [Upstash](https://console.upstash.com/) in the deployment environment. Set the host's environment variables from the private `backend/.env.deployment` using `.env.deployment.example` as a reference. The runtime reads injected variables and defaults to .env locally. Only the import script explicitly reads .env.deployment. Never upload .env to the frontend or commit either secret file.
+Use [Supabase](https://supabase.com/dashboard) and [Upstash](https://console.upstash.com/) in the deployment environment. Set the host's environment variables from the private `backend/.env.deployment` using `.env.deployment.example` as a reference. The runtime reads injected variables and defaults to .env locally. The import and Fly staging scripts read .env.deployment explicitly. Never upload .env to the frontend or commit either secret file.
 
 Use the Supabase session pooler with TLS on 5432 and schema=tomato for both URLs. Use the writable rediss TCP URL for Upstash. Choose regions near the backend. Run npm ci, npm run build and npm run migrate with hosted variables, then run npm run api and npm run worker as separate long-lived processes. Use the evaluation and shared demo flags only on an isolated hackathon deployment. Disable them for real customer data.
 
