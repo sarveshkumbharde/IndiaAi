@@ -83,7 +83,15 @@ npm run dev
 
 On later starts use `npm run infra:up` then `npm run dev` in backend and `npm run dev` in frontend. The backend generates Prisma Client before starting the API and worker. Repeat npm ci after dependency changes and npm run migrate after new migrations. Stop npm with Ctrl+C, then run `npm run infra:down` in backend. Named volumes survive shutdown. **Never add -v to compose down if you want to keep the data.**
 
-### Single-container evaluation deployment
+### Render backend and Vercel frontend
+
+The [Vercel dashboard](https://tomato-live-indiaai-sk.vercel.app) builds from the frontend directory on main. Render runs the web API and dispatch worker together in the backend directory. Both use the same PostgreSQL schema and Redis instance. The free Render service can sleep during inactivity, which pauses the worker as well. Open /health on the backend and confirm the worker is healthy before starting an evaluation.
+
+1. Use render.yaml for the service type, build command, start command and environment variables. Store the database, Redis, authentication, payment and AI credentials only in Render. Set FRONTEND_ORIGIN to the exact production Vercel origin without a trailing slash.
+2. Set VITE_API_ORIGIN to the public HTTPS Render origin when building the frontend. The dashboard sends bearer-authenticated requests and SSE directly to Render. Leave it unset for the local Vite proxy.
+3. Verify /docs, /openapi.json and /health on Render. Use the Render origin as API_URL for evaluator scripts. Set WEB_URL to the frontend origin for the browser test.
+
+### Alternative single-container deployment
 
 Build from the repository root with `docker build -t tomato-live .`. The image serves the dashboard and API on port 4000 and starts the BullMQ worker in a separate process. The container exits if either process exits. The Docker build context excludes environment files. Run migrations with the same database URLs before startup.
 
