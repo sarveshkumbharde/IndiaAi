@@ -85,10 +85,12 @@ On later starts use `npm run infra:up` then `npm run dev` in backend and `npm ru
 
 ### Render backend and Vercel frontend
 
+[Public API health](https://tomato-live-indiaai-sk.onrender.com/health) · [Swagger UI](https://tomato-live-indiaai-sk.onrender.com/docs/) · [OpenAPI JSON](https://tomato-live-indiaai-sk.onrender.com/openapi.json)
+
 The [Vercel dashboard](https://tomato-live-indiaai-sk.vercel.app) builds from the frontend directory on main. Render runs the web API and dispatch worker together in the backend directory. Both use the same PostgreSQL schema and Redis instance. The free Render service can sleep during inactivity, which pauses the worker as well. Open /health on the backend and confirm the worker is healthy before starting an evaluation.
 
 1. Use render.yaml for the service type, build command, start command and environment variables. Store the database, Redis, authentication, payment and AI credentials only in Render. Set FRONTEND_ORIGIN to the exact production Vercel origin without a trailing slash.
-2. Set VITE_API_ORIGIN to the public HTTPS Render origin when building the frontend. The dashboard sends bearer-authenticated requests and SSE directly to Render. Leave it unset for the local Vite proxy.
+2. The Vercel build uses the public HTTPS Render origin in frontend/vercel.json as VITE_API_ORIGIN. Update it if the service URL changes. The dashboard sends bearer-authenticated requests and SSE directly to Render. Leave it unset for the local Vite proxy.
 3. Verify /docs, /openapi.json and /health on Render. Use the Render origin as API_URL for evaluator scripts. Set WEB_URL to the frontend origin for the browser test.
 
 ### Alternative single-container deployment

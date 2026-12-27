@@ -1,5 +1,10 @@
 {
   "framework": "vite",
   "buildCommand": "npm run build",
-  "outputDirectory": "dist"
+  "outputDirectory": "dist",
+  "build": {
+    "env": {
+      "VITE_API_ORIGIN": "https://tomato-live-indiaai-sk.onrender.com"
+    }
+  }
 }
