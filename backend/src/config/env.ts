@@ -16,11 +16,12 @@ export const env = z
       try {
         const url = new URL(value);
         const local = ["localhost", "127.0.0.1", "[::1]", "redis"].includes(url.hostname);
-        return url.protocol === "rediss:" || (local && url.protocol === "redis:");
+        const internal = process.env.RENDER === "true" && /^red-[a-z0-9]+$/.test(url.hostname) && url.port === "6379";
+        return url.protocol === "rediss:" || ((local || internal) && url.protocol === "redis:");
       } catch {
         return false;
       }
-    }, "Use the Upstash rediss:// TCP URL, not the HTTPS REST endpoint"),
+    }, "Use TLS Redis, loopback, or a private Render Key Value endpoint"),
     GEMINI_API_KEY: z.string().trim().optional(),
     GEMINI_MODEL: z.string().trim().regex(/^gemini-[a-zA-Z0-9.-]+$/).default("gemini-3.5-flash-lite"),
     JWT_SECRET: z.string().min(32),
