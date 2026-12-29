@@ -24,9 +24,9 @@ services:
       - key: WORKER_CONCURRENCY
         value: "5"
       - key: DB_API_CONNECTIONS
-        value: "7"
+        value: "3"
       - key: DB_WORKER_CONNECTIONS
-        value: "6"
+        value: "3"
       - key: DB_POOL_TIMEOUT_SECONDS
         value: "15"
       - key: DB_TRANSACTION_WAIT_MS

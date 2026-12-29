@@ -122,9 +122,11 @@ Use the Supabase session pooler with TLS on 5432 and schema=tomato for both URLs
 
 | Pool per Node process | Local | Hosted starting point |
 | --- | ---: | ---: |
-| API | 16 | 7 |
-| Worker | 14 | 6 |
-| Each script or test process using Prisma | 6 | 2 |
+| API | 16 | 3 |
+| Worker | 14 | 3 |
+| Each script or test process using Prisma | 6 | 1 |
+
+For Supabase session pooler hosts on port 5432 the runtime caps each process at the hosted limits above, including deployments with older, higher environment overrides. Two overlapping revisions can use up to 12 of the 15 sessions, leaving three for migrations and other clients. Demo setup uses a single transaction and retries temporary pool exhaustion.
 
 The DB_*_CONNECTIONS variables override connection_limit in the runtime URL. DIRECT_URL remains separate for the CLI. Allow for replicas, migrations, other clients and provider limits before increasing budgets. Pool wait and transaction acquisition are set to 15 seconds. Interactive transactions have 10 seconds locally and 15 seconds hosted. Pool exhaustion (P2024) returns HTTP 503 DATABASE_BUSY. The API keeps order validation under a row lock and writes the status and event in one statement. The worker expires and requeues offers in batches of up to 100 while skipping locked orders.
 

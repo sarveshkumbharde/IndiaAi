@@ -92,12 +92,14 @@ if (enabled) {
 export async function seed() {
   if (!enabled) return;
   const rows = accounts();
-  await db.actor.createMany({ data: rows, skipDuplicates: true });
-  // Update labels and home points on the original demo records only.
-  await Promise.all(rows.filter(a => a.id === "demo-" + a.role).map(a =>
-    db.actor.updateMany({
-      where: { id: a.id, demo: true, role: a.role },
-      data: { name: a.name, lat: a.lat, lng: a.lng },
-    })
-  ));
+  // One transaction uses one session even during a rolling deployment.
+  await db.$transaction([
+    db.actor.createMany({ data: rows, skipDuplicates: true }),
+    ...rows.filter(a => a.id === "demo-" + a.role).map(a =>
+      db.actor.updateMany({
+        where: { id: a.id, demo: true, role: a.role },
+        data: { name: a.name, lat: a.lat, lng: a.lng },
+      })
+    ),
+  ]);
 }

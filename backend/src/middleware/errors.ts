@@ -2,10 +2,11 @@ import { ErrorRequestHandler } from "express";
 import { HttpError } from "../shared/errors";
 import { ZodError } from "zod";
 import { Prisma } from "@prisma/client";
+import { poolBusy } from "../infrastructure/pool";
 export const errors: ErrorRequestHandler = (e, req, res, next) => {
   if (res.headersSent) return next(e);
-  if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2024") {
-    console.error(res.locals.id, e.code, e.meta);
+  if (poolBusy(e)) {
+    console.error(res.locals.id, "DATABASE_BUSY");
     res.set("Retry-After", "1");
     e = new HttpError(503, "DATABASE_BUSY");
   }
