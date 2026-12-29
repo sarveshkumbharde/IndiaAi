@@ -43,6 +43,7 @@ app.get("/health", async (req, res) => {
   const worker = !!(await redis.exists("worker:heartbeat"));
   res.status(worker ? 200 : 503).json({ worker });
 });
+app.get("/", (_, res) => res.redirect("/docs/"));
 app.get("/openapi.json", (_, res) => res.json(spec));
 app.use("/docs", swagger.serve, swagger.setup(spec));
 app.post(
